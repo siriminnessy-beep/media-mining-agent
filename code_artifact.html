@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>多智能体媒体形象挖掘看板 — 交互预览</title>
+<style>
+  :root {
+    --navy: #0F1F3A;
+    --navy-light: #1A3158;
+    --teal: #0E8A8A;
+    --teal-soft: #E6F4F4;
+    --amber: #D99B26;
+    --amber-soft: #FDF5E6;
+    --pos: #15803D;
+    --pos-bg: #DCFCE7;
+    --neg: #B91C1C;
+    --neg-bg: #FEE2E2;
+    --neu: #475569;
+    --neu-bg: #F1F5F9;
+    --bg: #F4F7FA;
+    --card: #FFFFFF;
+    --text: #1A202C;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    min-height: 100vh;
+  }
+  aside {
+    background: var(--navy);
+    color: #F8FAFC;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .brand-kicker {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #7DD3D3;
+    font-weight: 600;
+  }
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 4px 0 6px;
+    line-height: 1.35;
+  }
+  .badge-mode {
+    display: inline-block;
+    background: rgba(217,155,38,0.18);
+    color: #FDE68A;
+    border: 1px solid rgba(217,155,38,0.45);
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ctrl-label {
+    font-size: 12px;
+    color: #CBD5E1;
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+  }
+  select, input[type="text"] {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    background: #162847;
+    color: #F8FAFC;
+    font-size: 13px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--teal);
+  }
+  .pill-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .pill {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid #334155;
+    background: #162847;
+    color: #E2E8F0;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .sidebar-note {
+    margin-top: auto;
+    font-size: 11.5px;
+    color: #94A3B8;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    padding-top: 14px;
+    line-height: 1.55;
+  }
+  main {
+    padding: 24px 28px 40px;
+    overflow-x: hidden;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .header-row h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+    color: var(--navy);
+  }
+  .header-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(15,31,58,0.06);
+    border-top: 3px solid var(--teal);
+  }
+  .kpi-card.amber { border-top-color: var(--amber); }
+  .kpi-card.navy { border-top-color: var(--navy); }
+  .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .kpi-val { font-size: 26px; font-weight: 700; color: var(--navy); line-height: 1.1; }
+  .kpi-detail { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    color: var(--teal);
+    border-bottom-color: var(--teal);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: 0 1px 3px rgba(15,31,58,0.06);
+  }
+  .card h3 {
+    font-size: 15px;
+    margin: 0 0 4px;
+    color: var(--navy);
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    font-size: 12px;
+    margin-top: 8px;
+    color: #334155;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .topic-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .topic-card {
+    background: #F8FAFC;
+    border-radius: 10px;
+    padding: 12px 14px;
+    border-left: 3px solid var(--teal);
+  }
+  .topic-card-title { font-size: 13.5px; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+  .topic-card-def { font-size: 12px; color: var(--muted); }
+  .anomaly-item {
+    background: var(--card);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(15,31,58,0.06);
+    overflow: hidden;
+  }
+  .anomaly-head {
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    background: #FFFFFF;
+    gap: 12px;
+  }
+  .anomaly-head:hover { background: #F8FAFC; }
+  .anomaly-body {
+    padding: 0 18px 16px;
+    border-top: 1px solid var(--border);
+    display: none;
+    font-size: 13px;
+  }
+  .anomaly-item.open .anomaly-body { display: block; padding-top: 12px; }
+  .delta-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .delta-pos { background: var(--pos-bg); color: var(--pos); }
+  .delta-neg { background: var(--neg-bg); color: var(--neg); }
+  .delta-neu { background: var(--neu-bg); color: var(--neu); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #F1F5F9;
+    color: var(--navy);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  tr.clickable:hover td { background: #F0F9F9; cursor: pointer; }
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .search-bar input {
+    background: #FFFFFF;
+    color: var(--text);
+    border: 1px solid var(--border);
+    max-width: 340px;
+  }
+  .verify-pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--pos-bg);
+    color: var(--pos);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .report-box {
+    background: #FFFFFF;
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(15,31,58,0.06);
+    white-space: pre-wrap;
+    font-size: 13.5px;
+    line-height: 1.7;
+  }
+  .btn {
+    background: var(--teal);
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover { background: #0B7070; }
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,31,58,0.48);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #FFFFFF;
+    border-radius: 16px;
+    max-width: 680px;
+    width: 100%;
+    padding: 22px 24px;
+    box-shadow: 0 20px 40px rgba(15,31,58,0.22);
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  mark {
+    background: #FEF08A;
+    padding: 1px 3px;
+    border-radius: 3px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div>
+      <div class="brand-kicker">DeepSeek · LangGraph · Streamlit</div>
+      <div class="brand-title">多智能体媒体形象挖掘系统</div>
+      <span class="badge-mode">交互预览 · 离线演示语料</span>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>媒体来源筛选</span></div>
+      <select id="sourceFilter">
+        <option value="ALL">全部主流媒体</option>
+      </select>
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">
+        <span>异常波动触发阈值 |Δ|</span>
+        <strong id="threshVal">0.25</strong>
+      </div>
+      <input type="range" id="threshSlider" min="0.05" max="0.80" step="0.05" value="0.25" />
+    </div>
+
+    <div class="ctrl-group">
+      <div class="ctrl-label"><span>主题筛选（可多选）</span></div>
+      <div class="pill-list" id="topicPills"></div>
+    </div>
+
+    <div class="sidebar-note">
+      该页面使用项目包内 <code>data/demo_news.csv</code>（12 篇原始报道，语义过滤剔除 1 篇无关旅游稿件后保留 11 篇）的真实运行结果生成。<br><br>
+      本地部署只需运行：<br>
+      <code>streamlit run app.py</code>
+    </div>
+  </aside>
+
+  <main>
+    <div class="header-row">
+      <div>
+        <h1>中国经济形象挖掘看板（实时联动预览）</h1>
+        <div class="header-sub">认知图式三层框架：主题（Topic）→ 观点（Viewpoint）→ 目标级倾向（Sentiment）· 批次 <span id="runIdLabel"></span></div>
+      </div>
+      <div class="pill-list">
+        <span class="verify-pill">eval/evaluate.py · Kappa 0.831 · Acc 90.9%</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">有效分析样本</div>
+        <div class="kpi-val" id="kpiDocs">-</div>
+        <div class="kpi-detail" id="kpiDocsSub">原始 12 篇（已过滤旅游噪声）</div>
+      </div>
+      <div class="kpi-card navy">
+        <div class="kpi-label">全局目标情感均值</div>
+        <div class="kpi-val" id="kpiSent">-</div>
+        <div class="kpi-detail" id="kpiSentSub">-</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">原文引句核验率</div>
+        <div class="kpi-val" id="kpiVerify">-</div>
+        <div class="kpi-detail">自动子串比对防幻觉</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">异常波动触发数</div>
+        <div class="kpi-val" id="kpiAnom">-</div>
+        <div class="kpi-detail" id="kpiAnomSub">高于当前 |Δ| 阈值</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="charts">1. 主题与情感图表</button>
+      <button class="tab-btn" data-tab="anomalies">2. 异常下钻与归因</button>
+      <button class="tab-btn" data-tab="evidence">3. 观点证据明细表</button>
+      <button class="tab-btn" data-tab="report">4. 自动报告与评估</button>
+      <button class="tab-btn" data-tab="scorer">5. 单篇报道实时打分</button>
+    </div>
+
+    <section class="tab-panel active" id="tab-charts">
+      <div class="charts-grid">
+        <div class="card">
+          <h3>分主题报道热度分布（按月堆积）</h3>
+          <div class="card-sub">对应 Xu et al. (2021) 图 5 议题显著性演化视角</div>
+          <div id="heatChart"></div>
+          <div class="legend" id="heatLegend"></div>
+        </div>
+        <div class="card">
+          <h3>分主题目标级情感分布</h3>
+          <div class="card-sub">圆点为单篇报道情感分（-1 ~ +1），竖线为范围，菱形为均值</div>
+          <div id="sentChart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>主题边界定义（Topic Agent 输出）</h3>
+        <div class="topic-cards" id="topicCards"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-anomalies">
+      <div class="card-sub" style="margin-bottom:10px;">拖动左侧 <strong>|Δ| 阈值滑块</strong> 可实时筛选触发二轮下钻与归因的时间窗口。点击卡片展开子视角拆解。</div>
+      <div id="anomalyList"></div>
+    </section>
+
+    <section class="tab-panel" id="tab-evidence">
+      <div class="card">
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="搜索标题、观点、立场或原文引句..." />
+          <span class="card-sub" style="margin:0;">提示：点击任意一行可弹出原文并高亮核验引句</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>时期</th>
+                <th>媒体</th>
+                <th>主题</th>
+                <th>视角</th>
+                <th>核心观点</th>
+                <th>倾向分</th>
+                <th>引句核验</th>
+              </tr>
+            </thead>
+            <tbody id="evidenceTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-report">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="card-sub" style="margin:0;">报告中全部数值均由数据库计算注入，杜绝模型心算误差。</div>
+        <button class="btn" id="copyReportBtn">复制 Markdown 报告</button>
+      </div>
+      <div class="kpi-grid" style="margin-bottom:16px;">
+        <div class="kpi-card"><div class="kpi-label">Accuracy（准确率）</div><div class="kpi-val">90.9%</div><div class="kpi-detail">11 条匹配金标准</div></div>
+        <div class="kpi-card navy"><div class="kpi-label">Macro-F1</div><div class="kpi-val">0.630</div><div class="kpi-detail">宏平均 F1（含 1 条中性）</div></div>
+        <div class="kpi-card"><div class="kpi-label">Cohen's Kappa</div><div class="kpi-val">0.831</div><div class="kpi-detail">人机高度一致</div></div>
+        <div class="kpi-card amber"><div class="kpi-label">Quote Verify Rate</div><div class="kpi-val">100%</div><div class="kpi-detail">逐字核验通过率</div></div>
+      </div>
+      <div class="report-box" id="reportBox"></div>
+    </section>
+
+    <section class="tab-panel" id="tab-scorer">
+      <div class="card">
+        <h3>任意期刊 / 单篇报道实时评分窗口</h3>
+        <div class="card-sub">不再局限于预置的 4 家西方媒体：可填写任意期刊名并上传 <code>.txt/.md</code> 或直接粘贴报道正文，按三层认知图式（主题→观点→倾向）即时打分，并可<strong>一键加入当前看板</strong>刷新图表。<br><span style="color:#D99B26;font-weight:600;">提示：</span>纯静态网页（GitHub Pages）无后端服务，如需直接上传 <strong>PDF / DOCX</strong> 或自动抓取<strong>任意网页 URL</strong>，请使用项目包内的 <code>streamlit run app.py</code>（已内置解析与 DeepSeek 实时调用）。</div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0;">
+          <div>
+            <label style="font-size:12px;font-weight:600;color:#475569;">期刊 / 媒体名称</label>
+            <input type="text" id="scSource" value="The Economist" style="background:#fff;color:#1A202C;border:1px solid #CBD5E1;margin-top:4px;" />
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;color:#475569;">评分目标实体</label>
+            <input type="text" id="scEntity" value="中国经济" style="background:#fff;color:#1A202C;border:1px solid #CBD5E1;margin-top:4px;" />
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;color:#475569;">发布日期 (YYYY-MM-DD)</label>
+            <input type="text" id="scDate" value="2024-12-15" style="background:#fff;color:#1A202C;border:1px solid #CBD5E1;margin-top:4px;" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:600;color:#475569;">上传文本文件（可选，.txt / .md）</label><br/>
+          <input type="file" id="scFile" accept=".txt,.md" style="margin-top:4px;font-size:12.5px;" />
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label style="font-size:12px;font-weight:600;color:#475569;">报道标题</label>
+          <input type="text" id="scTitle" placeholder="例如：China solar industry expands global leadership" style="background:#fff;color:#1A202C;border:1px solid #CBD5E1;margin-top:4px;" />
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label style="font-size:12px;font-weight:600;color:#475569;">报道正文（至少 20 字）</label>
+          <textarea id="scContent" rows="5" placeholder="粘贴任意一篇英文或中文新闻报道正文..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #CBD5E1;font-size:13px;margin-top:4px;font-family:inherit;"></textarea>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn" id="scRunBtn">立即按评分架构打分</button>
+          <button class="btn" id="scFillSample" style="background:#1A3158;">填入示例报道（The Economist）</button>
+          <button class="btn" id="scAddBtn" style="background:#D99B26;display:none;">加入当前看板并刷新图表</button>
+        </div>
+
+        <div id="scResult" style="margin-top:18px;display:none;">
+          <div class="kpi-grid" style="margin-bottom:12px;">
+            <div class="kpi-card"><div class="kpi-label">归类主题</div><div class="kpi-val" style="font-size:18px;" id="srTopic">-</div></div>
+            <div class="kpi-card navy"><div class="kpi-label">立场发出者</div><div class="kpi-val" style="font-size:18px;" id="srHolder">-</div></div>
+            <div class="kpi-card amber"><div class="kpi-label">目标情感倾向分</div><div class="kpi-val" style="font-size:22px;" id="srScore">-</div><div class="kpi-detail" id="srLabel">-</div></div>
+            <div class="kpi-card"><div class="kpi-label">原文引句核验</div><div class="kpi-val" style="font-size:18px;" id="srVerify">-</div></div>
+          </div>
+          <div style="font-size:13px;background:#F8FAFC;padding:12px 14px;border-radius:10px;margin-bottom:10px;">
+            <strong>核心观点摘要：</strong><span id="srView"></span>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:#0E8A8A;margin-bottom:6px;">原文证据高亮核验（黄色高亮为自动截取的 evidence_quote）：</div>
+          <div id="srFull" style="font-size:13px;line-height:1.7;background:#FFFFFF;border:1px solid #E2E8F0;padding:12px;border-radius:10px;max-height:220px;overflow-y:auto;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div>
+        <div class="card-sub" id="mMeta" style="margin-bottom:4px;"></div>
+        <h3 id="mTitle" style="margin:0 0 10px;color:#0F1F3A;"></h3>
+      </div>
+      <button class="btn" id="mClose" style="background:#E2E8F0;color:#1A202C;padding:4px 10px;">关闭</button>
+    </div>
+    <div id="mView" style="font-size:13px;background:#F8FAFC;padding:10px 12px;border-radius:8px;margin-bottom:12px;"></div>
+    <div style="font-size:12px;font-weight:600;color:#0E8A8A;margin-bottom:6px;">原文核验（黄色高亮为 Agent 截取的 evidence_quote）：</div>
+    <div id="mFull" style="font-size:13.5px;line-height:1.7;color:#334155;"></div>
+  </div>
+</div>
+
+<script>
+const DATA = {"run_id": "RUN_20261220_114705", "target_entity": "中国经济", "raw_count": 12, "filtered_count": 11, "topics": [{"topic_id": 0, "topic_name": "新能源与绿色产业", "topic_definition": "关注电动车、光伏、动力电池及绿色转型的产能与竞争力。", "keywords": ["ev", "solar", "battery", "green", "新能源"], "doc_count": 4}, {"topic_id": 2, "topic_name": "科技竞争与创新", "topic_definition": "围绕半导体、人工智能、5G 等关键技术领域的突破与博弈。", "keywords": ["chip", "ai", "tech", "huawei", "5g"], "doc_count": 3}, {"topic_id": 1, "topic_name": "新能源与绿色产业", "topic_definition": "关注电动车、光伏、动力电池及绿色转型的产能与竞争力。", "keywords": ["tariff", "trade", "supply", "decoupling", "关税"], "doc_count": 2}, {"topic_id": 3, "topic_name": "宏观增长与市场预期", "topic_definition": "聚焦 GDP 增速、消费复苏、刺激政策与国际资本评估。", "keywords": ["gdp", "growth", "market", "stimulus", "bank"], "doc_count": 2}], "extractions": [{"doc_id": "D001", "is_relevant": true, "topic_id": 0, "topic_name": "新能源与绿色产业", "stance_holder": "商界/企业", "viewpoint": "商界/企业围绕新能源与绿色产业指出：China EV exports surge to record", "sentiment_target": "中国经济", "sentiment_score": 0.9, "sentiment_label": "positive", "evidence_quote": "China's electric vehicle exports recorded strong growth in early 2024 as domestic automakers expanded into Europe and Southeast Asia.", "quote_verified": true, "period": "2024-01", "source": "Financial Times", "title": "China EV exports surge to record high amid global green transition", "full_content": "China's electric vehicle exports recorded strong growth in early 2024 as domestic automakers expanded into Europe and Southeast Asia. Industry analysts praised the battery efficiency and cost competitiveness of Chinese EV brands."}, {"doc_id": "D002", "is_relevant": true, "topic_id": 1, "topic_name": "新能源与绿色产业", "stance_holder": "商界/企业", "viewpoint": "商界/企业围绕新能源与绿色产业指出：EU weighs new tariff risk on Chi", "sentiment_target": "中国经济", "sentiment_score": -0.9, "sentiment_label": "negative", "evidence_quote": "European regulators raised concern over potential overcapacity in China's EV supply chain and warned that tariff pressure could escalate later this year.", "quote_verified": true, "period": "2024-05", "source": "Financial Times", "title": "EU weighs new tariff risk on Chinese electric vehicles", "full_content": "European regulators raised concern over potential overcapacity in China's EV supply chain and warned that tariff pressure could escalate later this year. Automakers warned of rising trade friction."}, {"doc_id": "D003", "is_relevant": true, "topic_id": 3, "topic_name": "宏观增长与市场预期", "stance_holder": "官方表态", "viewpoint": "官方表态围绕宏观增长与市场预期指出：Beijing unveils stimulus measure", "sentiment_target": "中国经济", "sentiment_score": 0.9, "sentiment_label": "positive", "evidence_quote": "Chinese policymakers announced fresh fiscal support and credit easing to stabilize property demand and support resilient GDP growth.", "quote_verified": true, "period": "2024-02", "source": "Wall Street Journal", "title": "Beijing unveils stimulus measures to lift GDP growth momentum", "full_content": "Chinese policymakers announced fresh fiscal support and credit easing to stabilize property demand and support resilient GDP growth. Investors welcomed the strong commitment to market confidence."}, {"doc_id": "D004", "is_relevant": true, "topic_id": 0, "topic_name": "新能源与绿色产业", "stance_holder": "智库/学者", "viewpoint": "智库/学者围绕新能源与绿色产业指出：Economists cite slowdown risk de", "sentiment_target": "中国经济", "sentiment_score": -0.54, "sentiment_label": "negative", "evidence_quote": "Several research economists flagged slowdown risk in consumer spending even as industrial output beat forecasts.", "quote_verified": true, "period": "2024-08", "source": "New York Times", "title": "Economists cite slowdown risk despite resilient manufacturing", "full_content": "Several research economists flagged slowdown risk in consumer spending even as industrial output beat forecasts. Market uncertainty remains elevated over deflation pressure."}, {"doc_id": "D005", "is_relevant": true, "topic_id": 2, "topic_name": "科技竞争与创新", "stance_holder": "商界/企业", "viewpoint": "商界/企业围绕科技竞争与创新指出：U.S. chip controls reshape globa", "sentiment_target": "中国经济", "sentiment_score": -0.3, "sentiment_label": "negative", "evidence_quote": "Analysts noted that stricter export controls increased decoupling pressure between U.S.", "quote_verified": true, "period": "2024-03", "source": "Wall Street Journal", "title": "U.S. chip controls reshape global semiconductor supply chain", "full_content": "Analysts noted that stricter export controls increased decoupling pressure between U.S. and Chinese tech firms. Still, Chinese semiconductor startups accelerated domestic breakthrough efforts."}, {"doc_id": "D006", "is_relevant": true, "topic_id": 2, "topic_name": "科技竞争与创新", "stance_holder": "媒体评论", "viewpoint": "媒体评论围绕科技竞争与创新指出：Huawei reports resilient revenue", "sentiment_target": "中国经济", "sentiment_score": 0.9, "sentiment_label": "positive", "evidence_quote": "Huawei posted strong quarterly revenue growth led by cloud services and domestic AI chip innovation.", "quote_verified": true, "period": "2024-09", "source": "The Guardian", "title": "Huawei reports resilient revenue growth and AI chip innovation", "full_content": "Huawei posted strong quarterly revenue growth led by cloud services and domestic AI chip innovation. Industry observers said the breakthrough surprised Western competitors."}, {"doc_id": "D007", "is_relevant": true, "topic_id": 1, "topic_name": "新能源与绿色产业", "stance_holder": "智库/学者", "viewpoint": "智库/学者围绕新能源与绿色产业指出：Tariff escalation fuels global s", "sentiment_target": "中国经济", "sentiment_score": -0.9, "sentiment_label": "negative", "evidence_quote": "Corporate executives surveyed by a trade institute cited rising tariff risk as a major driver of supply chain diversification away from China.", "quote_verified": true, "period": "2024-11", "source": "Wall Street Journal", "title": "Tariff escalation fuels global supply chain restructuring concern", "full_content": "Corporate executives surveyed by a trade institute cited rising tariff risk as a major driver of supply chain diversification away from China. Uncertainty weighs on cross-border investment."}, {"doc_id": "D008", "is_relevant": true, "topic_id": 0, "topic_name": "新能源与绿色产业", "stance_holder": "智库/学者", "viewpoint": "智库/学者围绕新能源与绿色产业指出：China leads global solar install", "sentiment_target": "中国经济", "sentiment_score": 0.54, "sentiment_label": "positive", "evidence_quote": "China continued to lead global solar panel and energy storage expansion, creating green transition opportunity for emerging markets.", "quote_verified": true, "period": "2024-06", "source": "The Guardian", "title": "China leads global solar installation and battery cost decline", "full_content": "China continued to lead global solar panel and energy storage expansion, creating green transition opportunity for emerging markets. Economists highlighted remarkable manufacturing efficiency."}, {"doc_id": "D010", "is_relevant": true, "topic_id": 2, "topic_name": "科技竞争与创新", "stance_holder": "媒体评论", "viewpoint": "媒体评论围绕科技竞争与创新指出：Chinese tech leaders gather at f", "sentiment_target": "中国经济", "sentiment_score": 0.9, "sentiment_label": "positive", "evidence_quote": "Business executives and scholars emphasized AI application opportunity and international R&D collaboration at the annual economic forum.", "quote_verified": true, "period": "2024-01", "source": "Financial Times", "title": "Chinese tech leaders gather at forum to discuss AI opportunity", "full_content": "Business executives and scholars emphasized AI application opportunity and international R&D collaboration at the annual economic forum. Strong engineering talent remains a key advantage."}, {"doc_id": "D011", "is_relevant": true, "topic_id": 0, "topic_name": "新能源与绿色产业", "stance_holder": "商界/企业", "viewpoint": "商界/企业围绕新能源与绿色产业指出：Overcapacity concern intensifies", "sentiment_target": "中国经济", "sentiment_score": -0.64, "sentiment_label": "negative", "evidence_quote": "Western trade officials warned that rapid solar and battery expansion poses overcapacity risk and increases tariff friction in global markets.", "quote_verified": true, "period": "2024-10", "source": "New York Times", "title": "Overcapacity concern intensifies trade friction in green tech", "full_content": "Western trade officials warned that rapid solar and battery expansion poses overcapacity risk and increases tariff friction in global markets. Firms brace for prolonged uncertainty."}, {"doc_id": "D012", "is_relevant": true, "topic_id": 3, "topic_name": "宏观增长与市场预期", "stance_holder": "商界/企业", "viewpoint": "商界/企业围绕宏观增长与市场预期指出：China financial markets rebound ", "sentiment_target": "中国经济", "sentiment_score": 0.18, "sentiment_label": "positive", "evidence_quote": "Equity benchmarks staged a strong rebound after central bank liquidity measures reduced downside risk.", "quote_verified": true, "period": "2024-09", "source": "Financial Times", "title": "China financial markets rebound on policy easing momentum", "full_content": "Equity benchmarks staged a strong rebound after central bank liquidity measures reduced downside risk. Global investors described the recovery momentum as a tactical opportunity."}], "anomalies": [{"topic_id": 0, "topic_name": "新能源与绿色产业", "period": "2024-01", "period_mean_sentiment": 0.9, "global_mean_sentiment": 0.065, "delta": 0.835, "doc_count": 1, "attribution_summary": "2024-01 期间【新能源与绿色产业】情感均值 +0.90，较该主题全局均值 +0.07 显著转正（Δ=+0.83）。", "sub_perspectives": [{"perspective": "商界/企业", "stance": "平均倾向 +0.90", "representative_view": "商界/企业围绕新能源与绿色产业指出：China EV exports surge to record"}], "likely_drivers": ["代表报道聚焦：China EV exports surge to record hig", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 2, "topic_name": "科技竞争与创新", "period": "2024-03", "period_mean_sentiment": -0.3, "global_mean_sentiment": 0.5, "delta": -0.8, "doc_count": 1, "attribution_summary": "2024-03 期间【科技竞争与创新】情感均值 -0.30，较该主题全局均值 +0.50 显著转负（Δ=-0.80）。", "sub_perspectives": [{"perspective": "商界/企业", "stance": "平均倾向 -0.30", "representative_view": "商界/企业围绕科技竞争与创新指出：U.S. chip controls reshape globa"}], "likely_drivers": ["代表报道聚焦：U.S. chip controls reshape global se", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 0, "topic_name": "新能源与绿色产业", "period": "2024-10", "period_mean_sentiment": -0.64, "global_mean_sentiment": 0.065, "delta": -0.705, "doc_count": 1, "attribution_summary": "2024-10 期间【新能源与绿色产业】情感均值 -0.64，较该主题全局均值 +0.07 显著转负（Δ=-0.71）。", "sub_perspectives": [{"perspective": "商界/企业", "stance": "平均倾向 -0.64", "representative_view": "商界/企业围绕新能源与绿色产业指出：Overcapacity concern intensifies"}], "likely_drivers": ["代表报道聚焦：Overcapacity concern intensifies tra", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 0, "topic_name": "新能源与绿色产业", "period": "2024-08", "period_mean_sentiment": -0.54, "global_mean_sentiment": 0.065, "delta": -0.605, "doc_count": 1, "attribution_summary": "2024-08 期间【新能源与绿色产业】情感均值 -0.54，较该主题全局均值 +0.07 显著转负（Δ=-0.60）。", "sub_perspectives": [{"perspective": "智库/学者", "stance": "平均倾向 -0.54", "representative_view": "智库/学者围绕新能源与绿色产业指出：Economists cite slowdown risk de"}], "likely_drivers": ["代表报道聚焦：Economists cite slowdown risk despit", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 0, "topic_name": "新能源与绿色产业", "period": "2024-06", "period_mean_sentiment": 0.54, "global_mean_sentiment": 0.065, "delta": 0.475, "doc_count": 1, "attribution_summary": "2024-06 期间【新能源与绿色产业】情感均值 +0.54，较该主题全局均值 +0.07 显著转正（Δ=+0.48）。", "sub_perspectives": [{"perspective": "智库/学者", "stance": "平均倾向 +0.54", "representative_view": "智库/学者围绕新能源与绿色产业指出：China leads global solar install"}], "likely_drivers": ["代表报道聚焦：China leads global solar installatio", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 2, "topic_name": "科技竞争与创新", "period": "2024-01", "period_mean_sentiment": 0.9, "global_mean_sentiment": 0.5, "delta": 0.4, "doc_count": 1, "attribution_summary": "2024-01 期间【科技竞争与创新】情感均值 +0.90，较该主题全局均值 +0.50 显著转正（Δ=+0.40）。", "sub_perspectives": [{"perspective": "媒体评论", "stance": "平均倾向 +0.90", "representative_view": "媒体评论围绕科技竞争与创新指出：Chinese tech leaders gather at f"}], "likely_drivers": ["代表报道聚焦：Chinese tech leaders gather at forum", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 2, "topic_name": "科技竞争与创新", "period": "2024-09", "period_mean_sentiment": 0.9, "global_mean_sentiment": 0.5, "delta": 0.4, "doc_count": 1, "attribution_summary": "2024-09 期间【科技竞争与创新】情感均值 +0.90，较该主题全局均值 +0.50 显著转正（Δ=+0.40）。", "sub_perspectives": [{"perspective": "媒体评论", "stance": "平均倾向 +0.90", "representative_view": "媒体评论围绕科技竞争与创新指出：Huawei reports resilient revenue"}], "likely_drivers": ["代表报道聚焦：Huawei reports resilient revenue gro", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 3, "topic_name": "宏观增长与市场预期", "period": "2024-02", "period_mean_sentiment": 0.9, "global_mean_sentiment": 0.54, "delta": 0.36, "doc_count": 1, "attribution_summary": "2024-02 期间【宏观增长与市场预期】情感均值 +0.90，较该主题全局均值 +0.54 显著转正（Δ=+0.36）。", "sub_perspectives": [{"perspective": "官方表态", "stance": "平均倾向 +0.90", "representative_view": "官方表态围绕宏观增长与市场预期指出：Beijing unveils stimulus measure"}], "likely_drivers": ["代表报道聚焦：Beijing unveils stimulus measures to", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}, {"topic_id": 3, "topic_name": "宏观增长与市场预期", "period": "2024-09", "period_mean_sentiment": 0.18, "global_mean_sentiment": 0.54, "delta": -0.36, "doc_count": 1, "attribution_summary": "2024-09 期间【宏观增长与市场预期】情感均值 +0.18，较该主题全局均值 +0.54 显著转负（Δ=-0.36）。", "sub_perspectives": [{"perspective": "商界/企业", "stance": "平均倾向 +0.18", "representative_view": "商界/企业围绕宏观增长与市场预期指出：China financial markets rebound "}], "likely_drivers": ["代表报道聚焦：China financial markets rebound on p", "建议结合对应月份重大政策/峰会事件做人工交叉验证。"]}], "report_md": "# 媒体形象挖掘分析报告：中国经济\n\n## 1. 核心统计概览（数据库精确聚合）\n- 有效分析样本：**11** 篇\n- 全局情感均值：**+0.095**（正面 6 / 中性 0 / 负面 5）\n- 原文引句自动核验率：**100.0%**\n\n## 2. 分主题观点与情感倾向\n### 新能源与绿色产业（4 篇，均值 +0.065 ± 0.668）\n- 边界定义：关注电动车、光伏、动力电池及绿色转型的产能与竞争力。\n- 代表观点：商界/企业围绕新能源与绿色产业指出：China EV exports surge to record\n- 原文佐证：> China's electric vehicle exports recorded strong growth in early 2024 as domestic automakers expanded into Europe and Southeast Asia.\n\n### 科技竞争与创新（3 篇，均值 +0.500 ± 0.566）\n- 边界定义：围绕半导体、人工智能、5G 等关键技术领域的突破与博弈。\n- 代表观点：商界/企业围绕科技竞争与创新指出：U.S. chip controls reshape globa\n- 原文佐证：> Analysts noted that stricter export controls increased decoupling pressure between U.S.\n\n### 新能源与绿色产业（2 篇，均值 -0.900 ± 0.000）\n- 边界定义：关注电动车、光伏、动力电池及绿色转型的产能与竞争力。\n- 代表观点：商界/企业围绕新能源与绿色产业指出：EU weighs new tariff risk on Chi\n- 原文佐证：> European regulators raised concern over potential overcapacity in China's EV supply chain and warned that tariff pressure could escalate later this year.\n\n### 宏观增长与市场预期（2 篇，均值 +0.540 ± 0.360）\n- 边界定义：聚焦 GDP 增速、消费复苏、刺激政策与国际资本评估。\n- 代表观点：官方表态围绕宏观增长与市场预期指出：Beijing unveils stimulus measure\n- 原文佐证：> Chinese policymakers announced fresh fiscal support and credit easing to stabilize property demand and support resilient GDP growth.\n\n## 3. 异常波动检测与下钻归因\n- **2024-01 · 新能源与绿色产业**（Δ=+0.835）：2024-01 期间【新能源与绿色产业】情感均值 +0.90，较该主题全局均值 +0.07 显著转正（Δ=+0.83）。\n  - 代表报道聚焦：China EV exports surge to record hig\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-03 · 科技竞争与创新**（Δ=-0.800）：2024-03 期间【科技竞争与创新】情感均值 -0.30，较该主题全局均值 +0.50 显著转负（Δ=-0.80）。\n  - 代表报道聚焦：U.S. chip controls reshape global se\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-10 · 新能源与绿色产业**（Δ=-0.705）：2024-10 期间【新能源与绿色产业】情感均值 -0.64，较该主题全局均值 +0.07 显著转负（Δ=-0.71）。\n  - 代表报道聚焦：Overcapacity concern intensifies tra\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-08 · 新能源与绿色产业**（Δ=-0.605）：2024-08 期间【新能源与绿色产业】情感均值 -0.54，较该主题全局均值 +0.07 显著转负（Δ=-0.60）。\n  - 代表报道聚焦：Economists cite slowdown risk despit\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-06 · 新能源与绿色产业**（Δ=+0.475）：2024-06 期间【新能源与绿色产业】情感均值 +0.54，较该主题全局均值 +0.07 显著转正（Δ=+0.48）。\n  - 代表报道聚焦：China leads global solar installatio\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-01 · 科技竞争与创新**（Δ=+0.400）：2024-01 期间【科技竞争与创新】情感均值 +0.90，较该主题全局均值 +0.50 显著转正（Δ=+0.40）。\n  - 代表报道聚焦：Chinese tech leaders gather at forum\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-09 · 科技竞争与创新**（Δ=+0.400）：2024-09 期间【科技竞争与创新】情感均值 +0.90，较该主题全局均值 +0.50 显著转正（Δ=+0.40）。\n  - 代表报道聚焦：Huawei reports resilient revenue gro\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-02 · 宏观增长与市场预期**（Δ=+0.360）：2024-02 期间【宏观增长与市场预期】情感均值 +0.90，较该主题全局均值 +0.54 显著转正（Δ=+0.36）。\n  - 代表报道聚焦：Beijing unveils stimulus measures to\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n- **2024-09 · 宏观增长与市场预期**（Δ=-0.360）：2024-09 期间【宏观增长与市场预期】情感均值 +0.18，较该主题全局均值 +0.54 显著转负（Δ=-0.36）。\n  - 代表报道聚焦：China financial markets rebound on p\n  - 建议结合对应月份重大政策/峰会事件做人工交叉验证。\n\n## 4. 说明与局限\n- 本报告为 **离线演示模式（Mock）** 基于规则生成的结构化样例；填入 `DEEPSEEK_API_KEY` 后将自动调用 DeepSeek API 完成语义过滤、主题命名、目标级情感编码与深度归因。\n- 所有数值均由 SQLite + Pandas 计算注入，严禁大模型心算改写。", "eval_metrics": {"matched": 11, "accuracy": 0.9091, "macro_f1": 0.6296, "cohen_kappa": 0.8308, "quote_verify_rate": 1.0}};
+const COLORS = ["#0E8A8A", "#1A3158", "#D99B26", "#4F46E5", "#0284C7", "#059669"];
+const topicColor = {};
+DATA.topics.forEach((t, i) => { topicColor[t.topic_name] = COLORS[i % COLORS.length]; });
+
+let activeTopics = new Set(DATA.topics.map(t => t.topic_name));
+let activeSource = "ALL";
+let threshold = 0.25;
+let searchTerm = "";
+
+document.getElementById("runIdLabel").textContent = DATA.run_id;
+document.getElementById("reportBox").textContent = DATA.report_md;
+
+// Populate source filter
+const sources = Array.from(new Set(DATA.extractions.map(e => e.source))).sort();
+const sourceSel = document.getElementById("sourceFilter");
+sources.forEach(s => {
+  const opt = document.createElement("option");
+  opt.value = s; opt.textContent = s;
+  sourceSel.appendChild(opt);
+});
+sourceSel.addEventListener("change", () => { activeSource = sourceSel.value; render(); });
+
+// Topic pills
+const pillsEl = document.getElementById("topicPills");
+DATA.topics.forEach(t => {
+  const btn = document.createElement("button");
+  btn.className = "pill active";
+  btn.textContent = t.topic_name;
+  btn.addEventListener("click", () => {
+    if (activeTopics.has(t.topic_name) && activeTopics.size > 1) {
+      activeTopics.delete(t.topic_name);
+      btn.classList.remove("active");
+    } else {
+      activeTopics.add(t.topic_name);
+      btn.classList.add("active");
+    }
+    render();
+  });
+  pillsEl.appendChild(btn);
+});
+
+// Threshold slider
+const threshSlider = document.getElementById("threshSlider");
+threshSlider.addEventListener("input", () => {
+  threshold = parseFloat(threshSlider.value);
+  document.getElementById("threshVal").textContent = threshold.toFixed(2);
+  render();
+});
+
+// Search
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  searchTerm = e.target.value.trim().toLowerCase();
+  renderEvidence();
+});
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Copy report
+document.getElementById("copyReportBtn").addEventListener("click", () => {
+  navigator.clipboard?.writeText(DATA.report_md);
+  const b = document.getElementById("copyReportBtn");
+  b.textContent = "已复制！";
+  setTimeout(() => b.textContent = "复制 Markdown 报告", 1500);
+});
+
+// Modal
+document.getElementById("mClose").addEventListener("click", () => document.getElementById("modalBackdrop").classList.remove("open"));
+document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "modalBackdrop") e.target.classList.remove("open");
+});
+
+function openModal(item) {
+  document.getElementById("mMeta").textContent = `${item.doc_id} · ${item.source} · ${item.period} · ${item.topic_name} · ${item.stance_holder}`;
+  document.getElementById("mTitle").textContent = item.title;
+  const cls = item.sentiment_label === "positive" ? "delta-pos" : item.sentiment_label === "negative" ? "delta-neg" : "delta-neu";
+  document.getElementById("mView").innerHTML =
+    `<strong>核心观点：</strong>${item.viewpoint}<br><strong>目标情感：</strong><span class="delta-badge ${cls}">${item.sentiment_score >= 0 ? "+" : ""}${item.sentiment_score.toFixed(2)} (${item.sentiment_label})</span>`;
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const full = esc(item.full_content);
+  const q = esc(item.evidence_quote);
+  document.getElementById("mFull").innerHTML = q && full.includes(q) ? full.replace(q, `<mark>${q}</mark>`) : full;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function getFiltered() {
+  return DATA.extractions.filter(e =>
+    activeTopics.has(e.topic_name) && (activeSource === "ALL" || e.source === activeSource)
+  );
+}
+
+function renderKPIs(items, anoms) {
+  document.getElementById("kpiDocs").textContent = items.length;
+  const mean = items.length ? items.reduce((a,b) => a + b.sentiment_score, 0) / items.length : 0;
+  document.getElementById("kpiSent").textContent = (mean >= 0 ? "+" : "") + mean.toFixed(3);
+  const pos = items.filter(x => x.sentiment_label === "positive").length;
+  const neg = items.filter(x => x.sentiment_label === "negative").length;
+  document.getElementById("kpiSentSub").textContent = `正面 ${pos} / 负面 ${neg}`;
+  const vr = items.length ? (items.filter(x => x.quote_verified).length / items.length) * 100 : 0;
+  document.getElementById("kpiVerify").textContent = vr.toFixed(0) + "%";
+  document.getElementById("kpiAnom").textContent = anoms.length;
+  document.getElementById("kpiAnomSub").textContent = `阈值 |Δ| ≥ ${threshold.toFixed(2)}`;
+}
+
+function renderCharts(items) {
+  const periods = Array.from(new Set(items.map(e => e.period))).sort();
+  const topics = Array.from(activeTopics);
+  const w = 480, h = 230, padL = 32, padB = 34, padT = 14, padR = 12;
+  const iw = w - padL - padR, ih = h - padT - padB;
+  const maxStack = Math.max(1, ...periods.map(p => items.filter(e => e.period === p).length));
+
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-height:240px;">`;
+  for (let g = 0; g <= maxStack; g++) {
+    const y = padT + ih - (g / maxStack) * ih;
+    svg += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#E2E8F0" stroke-width="1"/>`;
+    svg += `<text x="${padL-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#64748B">${g}</text>`;
+  }
+  const bw = periods.length ? Math.min(34, (iw / periods.length) * 0.65) : 20;
+  periods.forEach((p, pi) => {
+    const cx = padL + (pi + 0.5) * (iw / Math.max(1, periods.length));
+    let yAcc = padT + ih;
+    topics.forEach(t => {
+      const cnt = items.filter(e => e.period === p && e.topic_name === t).length;
+      if (cnt > 0) {
+        const bh = (cnt / maxStack) * ih;
+        yAcc -= bh;
+        svg += `<rect x="${cx-bw/2}" y="${yAcc}" width="${bw}" height="${bh}" rx="3" fill="${topicColor[t]}"><title>${p} · ${t}: ${cnt}篇</title></rect>`;
+      }
+    });
+    svg += `<text x="${cx}" y="${h-12}" text-anchor="middle" font-size="10" fill="#475569">${p.slice(5)}月</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("heatChart").innerHTML = svg;
+  document.getElementById("heatLegend").innerHTML = topics.map(t =>
+    `<span class="legend-item"><span class="swatch" style="background:${topicColor[t]}"></span>${t}</span>`
+  ).join("");
+
+  // Sentiment range & dot plot
+  const sw = 440, sh = 230, spL = 115, spR = 20, spT = 16, spB = 30;
+  const siw = sw - spL - spR, sih = sh - spT - spB;
+  const mapX = v => spL + ((v + 1) / 2) * siw;
+  let ssvg = `<svg viewBox="0 0 ${sw} ${sh}" width="100%" style="max-height:240px;">`;
+  [-1, -0.5, 0, 0.5, 1].forEach(v => {
+    const x = mapX(v);
+    ssvg += `<line x1="${x}" y1="${spT}" x2="${x}" y2="${sh-spB}" stroke="${v===0?'#64748B':'#E2E8F0'}" stroke-dasharray="${v===0?'4,3':''}"/>`;
+    ssvg += `<text x="${x}" y="${sh-10}" text-anchor="middle" font-size="10" fill="#64748B">${v>0?'+'+v:v}</text>`;
+  });
+  topics.forEach((t, i) => {
+    const arr = items.filter(e => e.topic_name === t).map(e => e.sentiment_score);
+    const y = spT + (i + 0.5) * (sih / Math.max(1, topics.length));
+    const lbl = t.length > 8 ? t.slice(0, 8) + "…" : t;
+    ssvg += `<text x="${spL-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#1A202C" font-weight="600">${lbl}</text>`;
+    if (arr.length) {
+      const mn = Math.min(...arr), mx = Math.max(...arr), avg = arr.reduce((a,b)=>a+b,0)/arr.length;
+      ssvg += `<line x1="${mapX(mn)}" y1="${y}" x2="${mapX(mx)}" y2="${y}" stroke="${topicColor[t]}" stroke-width="3" opacity="0.35"/>`;
+      arr.forEach(v => {
+        ssvg += `<circle cx="${mapX(v)}" cy="${y}" r="4.5" fill="${topicColor[t]}" opacity="0.85"><title>${t}: ${v.toFixed(2)}</title></circle>`;
+      });
+      const ax = mapX(avg);
+      ssvg += `<polygon points="${ax},${y-7} ${ax+7},${y} ${ax},${y+7} ${ax-7},${y}" fill="#D99B26" stroke="#fff" stroke-width="1.2"><title>${t} 均值: ${avg.toFixed(2)}</title></polygon>`;
+    }
+  });
+  ssvg += `</svg>`;
+  document.getElementById("sentChart").innerHTML = ssvg;
+
+  document.getElementById("topicCards").innerHTML = DATA.topics
+    .filter(t => activeTopics.has(t.topic_name))
+    .map(t => `<div class="topic-card" style="border-left-color:${topicColor[t.topic_name]}">
+      <div class="topic-card-title">${t.topic_name}（${items.filter(e=>e.topic_name===t.topic_name).length} 篇）</div>
+      <div class="topic-card-def">${t.topic_definition}</div>
+    </div>`).join("");
+}
+
+function renderAnomalies(anoms) {
+  const el = document.getElementById("anomalyList");
+  if (!anoms.length) {
+    el.innerHTML = `<div class="card" style="color:#64748B;">当前阈值 |Δ| ≥ ${threshold.toFixed(2)} 下无异常波动事件，可调低左侧滑块查看。</div>`;
+    return;
+  }
+  el.innerHTML = anoms.map((a, idx) => {
+    const cls = a.delta >= 0 ? "delta-pos" : "delta-neg";
+    const subs = (a.sub_perspectives || []).map(p =>
+      `<tr><td>${p.perspective}</td><td>${p.stance}</td><td>${p.representative_view}</td></tr>`
+    ).join("");
+    const drvs = (a.likely_drivers || []).map(d => `<li>${d}</li>`).join("");
+    return `<div class="anomaly-item ${idx===0?'open':''}">
+      <div class="anomaly-head" onclick="this.parentElement.classList.toggle('open')">
+        <div><strong>${a.period} · ${a.topic_name}</strong> <span style="font-size:12px;color:#64748B;">（样本 ${a.doc_count} 篇，当期均值 ${a.period_mean_sentiment>=0?'+':''}${a.period_mean_sentiment.toFixed(2)}）</span></div>
+        <span class="delta-badge ${cls}">Δ = ${a.delta>=0?'+':''}${a.delta.toFixed(2)}</span>
+      </div>
+      <div class="anomaly-body">
+        <p style="margin-top:0;">${a.attribution_summary}</p>
+        ${subs ? `<table style="margin:8px 0;"><thead><tr><th>视角</th><th>平均倾向</th><th>代表观点</th></tr></thead><tbody>${subs}</tbody></table>` : ""}
+        <ul style="margin:6px 0 0;padding-left:18px;color:#334155;">${drvs}</ul>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderEvidence() {
+  const items = getFiltered().filter(e => {
+    if (!searchTerm) return true;
+    return [e.title, e.viewpoint, e.stance_holder, e.evidence_quote, e.topic_name].join(" ").toLowerCase().includes(searchTerm);
+  });
+  const tbody = document.getElementById("evidenceTbody");
+  tbody.innerHTML = items.map(e => {
+    const cls = e.sentiment_label === "positive" ? "delta-pos" : e.sentiment_label === "negative" ? "delta-neg" : "delta-neu";
+    return `<tr class="clickable" data-id="${e.doc_id}">
+      <td><code>${e.doc_id}</code></td>
+      <td>${e.period}</td>
+      <td>${e.source}</td>
+      <td>${e.topic_name}</td>
+      <td>${e.stance_holder}</td>
+      <td>${e.viewpoint}</td>
+      <td><span class="delta-badge ${cls}">${e.sentiment_score>=0?'+':''}${e.sentiment_score.toFixed(2)}</span></td>
+      <td><span class="verify-pill">${e.quote_verified ? "✓ 已核验" : "待核"}</span></td>
+    </tr>`;
+  }).join("");
+  tbody.querySelectorAll("tr").forEach(tr => {
+    tr.addEventListener("click", () => {
+      const it = DATA.extractions.find(x => x.doc_id === tr.dataset.id);
+      if (it) openModal(it);
+    });
+  });
+}
+
+function render() {
+  const items = getFiltered();
+  const anoms = DATA.anomalies.filter(a => activeTopics.has(a.topic_name) && Math.abs(a.delta) >= threshold);
+  renderKPIs(items, anoms);
+  renderCharts(items);
+  renderAnomalies(anoms);
+  renderEvidence();
+}
+render();
+
+// --- Tab 5: Single article real-time scorer ---
+let lastScored = null;
+document.getElementById("scFile").addEventListener("change", (ev) => {
+  const f = ev.target.files[0];
+  if (!f) return;
+  document.getElementById("scTitle").value = f.name.replace(/\.[^.]+$/, "");
+  const reader = new FileReader();
+  reader.onload = (e) => { document.getElementById("scContent").value = e.target.result; };
+  reader.readAsText(f, "utf-8");
+});
+
+document.getElementById("scFillSample").addEventListener("click", () => {
+  document.getElementById("scSource").value = "The Economist";
+  document.getElementById("scEntity").value = "中国经济";
+  document.getElementById("scDate").value = "2024-12-10";
+  document.getElementById("scTitle").value = "China solar and battery firms deepen global lead despite tariff pressure";
+  document.getElementById("scContent").value = "Industry analysts report that Chinese solar and battery manufacturers posted strong efficiency gains and record export growth in 2024, even as Western regulators raised new tariff and overcapacity concern. Executives argue that domestic innovation creates resilient long-term opportunity in global green transition markets.";
+});
+
+function scoreLocalArticle(title, content, source, entity, dateStr) {
+  const txt = (title + " " + content).toLowerCase();
+  let tname = "宏观增长与市场预期";
+  if (/(chip|semiconductor|huawei|5g|芯片|半导体|华为|人工智能)/.test(txt)) tname = "科技竞争与创新";
+  else if (/(solar|battery|electric vehicle|green transition|新能源|光伏|电池)/.test(txt)) tname = "新能源与绿色产业";
+  else if (/(tariff|trade|supply|decoupling|关税|贸易|供应链)/.test(txt)) tname = "贸易摩擦与供应链";
+
+  const posWords = ["growth","record","lead","surge","resilient","breakthrough","opportunity","expansion","strong","efficiency","momentum","增长","领先","突破","机遇","韧性","强劲","创新"];
+  const negWords = ["tariff","risk","slowdown","concern","overcapacity","ban","decoupling","pressure","decline","friction","uncertainty","关税","风险","放缓","担忧","过剩","限制","脱钩","压力","下滑"];
+  const p = posWords.filter(w => txt.includes(w)).length;
+  const n = negWords.filter(w => txt.includes(w)).length;
+  const score = Math.round(Math.max(-1, Math.min(1, ((p - n) / Math.max(p + n, 2)) * 0.9)) * 100) / 100;
+  const label = score >= 0.15 ? "positive" : score <= -0.15 ? "negative" : "neutral";
+
+  let holder = "媒体评论";
+  if (/(ministry|government|beijing|white house|brussels|官方|政府)/.test(txt)) holder = "官方表态";
+  else if (/(ceo|company|firm|automaker|investor|executives|企业|商界)/.test(txt)) holder = "商界/企业";
+  else if (/(analyst|economist|institute|research|智库|学者)/.test(txt)) holder = "智库/学者";
+
+  const sents = content.split(/(?<=[.!?。！？])\s+/).map(s => s.trim()).filter(Boolean);
+  const quote = sents[0] || content.slice(0, 140);
+  const verified = quote.length >= 8 && content.toLowerCase().includes(quote.toLowerCase());
+  const period = /^\d{4}-\d{2}/.test(dateStr) ? dateStr.slice(0, 7) : "2024-12";
+  return {
+    doc_id: "CUSTOM_" + String(DATA.extractions.length + 1).padStart(3, "0"),
+    is_relevant: true,
+    topic_id: DATA.topics.find(t => t.topic_name === tname)?.topic_id ?? 0,
+    topic_name: tname,
+    stance_holder: holder,
+    viewpoint: `${holder}围绕${tname}指出：${(title || content).slice(0, 34)}`,
+    sentiment_target: entity,
+    sentiment_score: score,
+    sentiment_label: label,
+    evidence_quote: quote,
+    quote_verified: verified,
+    period,
+    source: source || "自定义媒体",
+    title: title || content.slice(0, 36),
+    full_content: content,
+  };
+}
+
+document.getElementById("scRunBtn").addEventListener("click", () => {
+  const content = document.getElementById("scContent").value.trim();
+  if (content.length < 20) {
+    alert("请先粘贴至少 20 个字符的报道正文。");
+    return;
+  }
+  const title = document.getElementById("scTitle").value.trim();
+  const source = document.getElementById("scSource").value.trim();
+  const entity = document.getElementById("scEntity").value.trim() || "中国经济";
+  const dateStr = document.getElementById("scDate").value.trim();
+  lastScored = scoreLocalArticle(title, content, source, entity, dateStr);
+
+  document.getElementById("srTopic").textContent = lastScored.topic_name;
+  document.getElementById("srHolder").textContent = lastScored.stance_holder;
+  document.getElementById("srScore").textContent = (lastScored.sentiment_score >= 0 ? "+" : "") + lastScored.sentiment_score.toFixed(2);
+  document.getElementById("srLabel").textContent = lastScored.sentiment_label;
+  document.getElementById("srVerify").textContent = lastScored.quote_verified ? "✓ 已通过" : "待人工复核";
+  document.getElementById("srView").textContent = lastScored.viewpoint;
+  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const full = esc(lastScored.full_content);
+  const q = esc(lastScored.evidence_quote);
+  document.getElementById("srFull").innerHTML = q && full.includes(q) ? full.replace(q, `<mark>${q}</mark>`) : full;
+  document.getElementById("scResult").style.display = "block";
+  document.getElementById("scAddBtn").style.display = "inline-block";
+});
+
+document.getElementById("scAddBtn").addEventListener("click", () => {
+  if (!lastScored) return;
+  DATA.extractions.push(lastScored);
+  if (!Array.from(sourceSel.options).some(o => o.value === lastScored.source)) {
+    const opt = document.createElement("option");
+    opt.value = lastScored.source; opt.textContent = lastScored.source;
+    sourceSel.appendChild(opt);
+  }
+  activeTopics.add(lastScored.topic_name);
+  render();
+  document.getElementById("scAddBtn").style.display = "none";
+  alert(`已将《${lastScored.title}》（${lastScored.source}）加入看板！切回「1. 主题与情感图表」或「3. 观点证据明细表」即可查看实时更新。`);
+});
+</script>
+</body>
+</html>
