@@ -1,0 +1,16 @@
+openai>=1.30.0
+pydantic>=2.6.0
+python-dotenv>=1.0.0
+pandas>=2.1.0
+numpy>=1.26.0
+scikit-learn>=1.4.0
+plotly>=5.20.0
+streamlit>=1.33.0
+requests>=2.31.0
+langgraph>=0.2.0
+pypdf>=4.2.0
+python-docx>=1.1.0
+beautifulsoup4>=4.12.0
+# 可选：启用神经主题模型 BERTopic 时取消下方注释
+# bertopic>=0.16.0
+# sentence-transformers>=2.7.0

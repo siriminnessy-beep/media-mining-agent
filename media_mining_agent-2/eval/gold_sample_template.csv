@@ -1,0 +1,12 @@
+doc_id,gold_sentiment_label,gold_topic_name
+D001,positive,新能源与绿色产业
+D002,negative,贸易摩擦与供应链
+D003,positive,宏观增长与市场预期
+D004,negative,宏观增长与市场预期
+D005,neutral,科技竞争与创新
+D006,positive,科技竞争与创新
+D007,negative,贸易摩擦与供应链
+D008,positive,新能源与绿色产业
+D010,positive,科技竞争与创新
+D011,negative,新能源与绿色产业
+D012,positive,宏观增长与市场预期
