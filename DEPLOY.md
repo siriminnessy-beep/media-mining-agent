@@ -8,25 +8,19 @@
 - 用 GitHub 账号登录 <https://share.streamlit.io> 即可，无需额外注册
 - 一个 DeepSeek API Key（可选：不填也能以离线 Mock 模式跑通全部流程）
 
-## 第 1 步：把代码推送到 GitHub
+## 第 1 步：代码已推送完成
 
-在 GitHub 上新建一个空仓库（例如 `media-mining-agent`，**不要**勾选 Add a README / .gitignore，避免冲突），然后在项目目录执行：
+云端适配后的代码已推送到仓库 **`siriminnessy-beep/media-mining-agent`** 的 **`streamlit-cloud`** 分支（该仓库 `main` 分支上是此前网页端上传的旧文件，互不覆盖）。
 
-```bash
-cd media_mining_agent
-git remote add origin https://github.com/<你的GitHub用户名>/media-mining-agent.git
-git push -u origin main
-```
-
-> 本地仓库已初始化并完成首次提交。若想用 SSH，把地址换成 `git@github.com:<用户名>/media-mining-agent.git` 即可。
+本地仓库已配置好 remote 与上游分支，以后直接 `git push` 即可更新该分支。
 
 ## 第 2 步：在 share.streamlit.io 创建应用
 
 1. 打开 <https://share.streamlit.io>，用 GitHub 登录并授权。
 2. 点击右上角 **Create app**（或 **Deploy an app**）。
 3. 选择 **Deploy a public app from GitHub**，依次填写：
-   - **Repository**：`<你的GitHub用户名>/media-mining-agent`
-   - **Branch**：`main`
+   - **Repository**：`siriminnessy-beep/media-mining-agent`
+   - **Branch**：`streamlit-cloud`（注意不是 `main`）
    - **Main file path**：`app.py`
 4. 展开 **Advanced settings**（高级设置）：
    - **Python version**：选择 `3.12`（或 `3.13`）
@@ -55,7 +49,7 @@ git add -A && git commit -m "update"
 git push
 ```
 
-Streamlit Community Cloud 监听到 `main` 分支变更后会自动重新部署。
+Streamlit Community Cloud 监听到 `streamlit-cloud` 分支变更后会自动重新部署。
 
 ## 云端运行注意事项
 
